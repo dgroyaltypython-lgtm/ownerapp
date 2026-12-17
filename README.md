@@ -34,7 +34,7 @@ Do not use a public or shared Wi-Fi plain HTTP endpoint. Production app requests
 
 ## Build with Codemagic
 
-This folder contains a self-contained `codemagic.yaml`. Push the contents of this folder to its own Git repository, add the repository in Codemagic as a Flutter project, and start **RR DigitalForge rrdf_owner Android APK**. The workflow generates a native Android project using the selected Flutter SDK, applies the app manifest, sets Android min SDK 24, runs dependencies and analyzer, and builds a release APK.
+This folder contains a self-contained `codemagic.yaml`. Push the contents of this folder to its own Git repository, add the repository in Codemagic as a Flutter project, and start **RR DigitalForge rrdf_owner Android APK**. The workflow generates a native Android project using the selected Flutter SDK, applies the app manifest, sets Android min SDK 24, restores a known-good test file, runs dependencies, analyzer and Flutter tests, and builds a release APK.
 
 No email publishing recipients are configured, so the YAML does not require email addresses. Test/sideload builds can be built without uploading a Play Store keystore. Configure signing credentials separately for store distribution.
 
@@ -65,3 +65,8 @@ Sign in using the existing CRM administrator account (role `admin` or `owner`). 
 8. Open Company Profile and confirm the saved brand name is `RR DigitalForge` (without LLP).
 
 The Owner API routes used by this app are: `/api/mobile/owner/login`, `/me`, `/dashboard`, `/tickets`, `/technicians/live`, `/leads`, and `/company`. All protected calls use the bearer token returned by login.
+
+
+## Owner build analyzer fix
+
+The Live Technicians map widget has been reformatted and its unmatched parenthesis corrected. The project includes a valid `test/widget_test.dart`; the Codemagic workflow writes the same deterministic test after Android platform generation so Flutter's generated starter test cannot introduce a missing `material_ui` import or a nonexistent `MyApp` reference. Informational deprecation notices from the installed Flutter SDK are non-fatal under the configured analyzer flags.

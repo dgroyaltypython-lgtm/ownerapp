@@ -254,10 +254,226 @@ class LeadEditDialog extends StatefulWidget { const LeadEditDialog({super.key,re
 class _LeadEditDialogState extends State<LeadEditDialog>{final formKey=GlobalKey<FormState>();late final fields={for(final k in ['lead_name','client_company','phone','email','service','description','source','amount','paid_amount','notes'])k:TextEditingController(text:widget.lead?[k]?.toString()??'')};String status='Pending',mode='';bool busy=false;@override void initState(){super.initState();status=widget.lead?['work_status']?.toString()??'Pending';mode=widget.lead?['payment_mode']?.toString()??'';}@override void dispose(){for(final x in fields.values)x.dispose();super.dispose();}String? req(String? v)=>v==null||v.trim().isEmpty?'Required':null;Widget f(String k,String label,{bool required=false,TextInputType? type,int lines=1})=>Padding(padding:const EdgeInsets.only(bottom:9),child:TextFormField(controller:fields[k],validator:required?req:null,keyboardType:type,maxLines:lines,decoration:InputDecoration(labelText:label)));Future<void> save()async{if(!(formKey.currentState?.validate()??false))return;setState(()=>busy=true);final data={for(final e in fields.entries)e.key:e.value.text.trim(),'work_status':status,'payment_mode':mode};try{await widget.api.saveLead(data,id:widget.lead?['id']?.toString());if(mounted)Navigator.pop(context,true);}catch(e){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}if(mounted)setState(()=>busy=false);}
 @override Widget build(BuildContext context)=>AlertDialog(backgroundColor:const Color(0xFF132238),title:Text(widget.lead==null?'New Lead':'Edit Lead'),content:SizedBox(width:460,child:SingleChildScrollView(child:Form(key:formKey,child:Column(mainAxisSize:MainAxisSize.min,children:[f('lead_name','Client / lead name',required:true),f('client_company','Company'),f('phone','Phone',type:TextInputType.phone),f('email','Email',type:TextInputType.emailAddress),f('service','Service / project',required:true),f('description','Description',lines:2),f('source','Lead source'),f('amount','Project amount',type:const TextInputType.numberWithOptions(decimal:true)),f('paid_amount','Received amount',type:const TextInputType.numberWithOptions(decimal:true)),DropdownButtonFormField<String>(value:status,decoration:const InputDecoration(labelText:'Work status'),items:['Pending','Processing','Complete'].map((s)=>DropdownMenuItem(value:s,child:Text(s))).toList(),onChanged:(v)=>setState(()=>status=v??status)),const SizedBox(height:10),DropdownButtonFormField<String>(value:mode,decoration:const InputDecoration(labelText:'Payment mode'),items:['','UPI','Cheque','Cash','Card'].map((s)=>DropdownMenuItem(value:s,child:Text(s.isEmpty?'Not set':s))).toList(),onChanged:(v)=>setState(()=>mode=v??'')),const SizedBox(height:10),f('notes','Internal notes',lines:2)])))),actions:[TextButton(onPressed:()=>Navigator.pop(context,false),child:const Text('Cancel')),FilledButton(onPressed:busy?null:save,child:Text(busy?'Saving...':'Save'))]);}
 
-class _LiveMapPage extends StatefulWidget {const _LiveMapPage({required this.api});final OwnerApi api;@override State<_LiveMapPage> createState()=>_LiveMapPageState();}
-class _LiveMapPageState extends State<_LiveMapPage>{List<dynamic> live=[];bool loading=true;String? error;Timer? timer;@override void initState(){super.initState();_load();timer=Timer.periodic(const Duration(seconds:8),(_)=>_load());}@override void dispose(){timer?.cancel();super.dispose();}Future<void> _load()async{try{final x=await widget.api.liveTechnicians();if(mounted)setState(()=>live=x);}catch(e){error=e.toString();}if(mounted)setState(()=>loading=false);}
-@override Widget build(BuildContext context){final valid=live.where((x)=>x['live']==true&&x['latitude'] is num&&x['longitude'] is num).toList();final center=valid.isNotEmpty?LatLng((valid.first['latitude'] as num).toDouble(),(valid.first['longitude'] as num).toDouble()):const LatLng(19.0760,72.8777);return Column(children:[Padding(padding:const EdgeInsets.all(16),child:Row(children:[const Expanded(child:Text('Technician Live Map',style:TextStyle(fontSize:22,fontWeight:FontWeight.w900))),Text('${valid.length} locations',style:const TextStyle(color:cyan)),IconButton(onPressed:_load,icon:const Icon(Icons.refresh))])),Expanded(child:ClipRRect(borderRadius:BorderRadius.circular(18),child:Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:FlutterMap(options:MapOptions(initialCenter:center,initialZoom:valid.isEmpty?5.5:12),children:[TileLayer(urlTemplate:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',userAgentPackageName:'com.rrdigitalforge.rrdf_owner'),MarkerLayer(markers:valid.map((x){return Marker(point:LatLng((x['latitude'] as num).toDouble(),(x['longitude'] as num).toDouble()),width:44,height:52,child:Tooltip(message:'${x['technician_name']} • ${x['ticket_no']}',child:const Icon(Icons.location_on,size:42,color:Color(0xFF12A5FF))));}).toList()),RichAttributionWidget(attributions:[TextSourceAttribution('© OpenStreetMap contributors',onTap:()=>launchUrl(Uri.parse('https://www.openstreetmap.org/copyright')))])])))),
-SizedBox(height:210,child:ListView(padding:const EdgeInsets.fromLTRB(12,8,12,16),children:[if(error!=null)Text(error!,style:const TextStyle(color:Colors.redAccent)),if(loading)const LinearProgressIndicator(),if(valid.isEmpty)const Glass(child:Text('No technicians are currently sharing live GPS. Location sharing requires the technician to consent and start the foreground service.',style:TextStyle(color:Colors.white60))),...valid.map((x)=>Padding(padding:const EdgeInsets.only(bottom:8),child:Glass(padding:const EdgeInsets.all(12),child:Row(children:[const Icon(Icons.person_pin_circle,color:cyan,size:26),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('${x['technician_name']??'Technician'} • ${x['ticket_no']}',style:const TextStyle(fontWeight:FontWeight.bold)),Text('${x['client_name']} • ${x['status']}',style:const TextStyle(color:Colors.white60,fontSize:12)),Text(x['reason']??'',style:const TextStyle(color:Colors.white54,fontSize:11))])),IconButton(onPressed:()=>launchUrl(Uri.parse('https://www.google.com/maps/search/?api=1&query=${x['latitude']},${x['longitude']}')),icon:const Icon(Icons.directions,color:blue))])))]))]);}}
+class _LiveMapPage extends StatefulWidget {
+  const _LiveMapPage({required this.api});
+
+  final OwnerApi api;
+
+  @override
+  State<_LiveMapPage> createState() => _LiveMapPageState();
+}
+
+class _LiveMapPageState extends State<_LiveMapPage> {
+  List<dynamic> live = [];
+  bool loading = true;
+  String? error;
+  Timer? timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    timer = Timer.periodic(
+      const Duration(seconds: 8),
+      (_) => _load(),
+    );
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final results = await widget.api.liveTechnicians();
+      if (!mounted) return;
+      setState(() {
+        live = results;
+        error = null;
+        loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        error = e.toString();
+        loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final valid = live.where((item) {
+      return item['live'] == true &&
+          item['latitude'] is num &&
+          item['longitude'] is num;
+    }).toList();
+
+    final center = valid.isNotEmpty
+        ? LatLng(
+            (valid.first['latitude'] as num).toDouble(),
+            (valid.first['longitude'] as num).toDouble(),
+          )
+        : const LatLng(19.0760, 72.8777);
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Technician Live Map',
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+                ),
+              ),
+              Text(
+                '${valid.length} locations',
+                style: const TextStyle(color: cyan),
+              ),
+              IconButton(
+                onPressed: _load,
+                tooltip: 'Refresh locations',
+                icon: const Icon(Icons.refresh),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: FlutterMap(
+                options: MapOptions(
+                  initialCenter: center,
+                  initialZoom: valid.isEmpty ? 5.5 : 12,
+                ),
+                children: [
+                  TileLayer(
+                    urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    userAgentPackageName: 'com.rrdigitalforge.rrdf_owner',
+                  ),
+                  MarkerLayer(
+                    markers: valid.map((item) {
+                      final point = LatLng(
+                        (item['latitude'] as num).toDouble(),
+                        (item['longitude'] as num).toDouble(),
+                      );
+                      return Marker(
+                        point: point,
+                        width: 44,
+                        height: 52,
+                        child: Tooltip(
+                          message: '${item['technician_name']} • ${item['ticket_no']}',
+                          child: const Icon(
+                            Icons.location_on,
+                            size: 42,
+                            color: Color(0xFF12A5FF),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  RichAttributionWidget(
+                    attributions: [
+                      TextSourceAttribution(
+                        '© OpenStreetMap contributors',
+                        onTap: () => launchUrl(
+                          Uri.parse('https://www.openstreetmap.org/copyright'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        SizedBox(
+          height: 210,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
+            children: [
+              if (error != null)
+                Text(
+                  error!,
+                  style: const TextStyle(color: Colors.redAccent),
+                ),
+              if (loading) const LinearProgressIndicator(),
+              if (!loading && error == null && valid.isEmpty)
+                const Glass(
+                  child: Text(
+                    'No technicians are currently sharing live GPS. '
+                    'Location sharing requires the technician to consent '
+                    'and start the foreground service.',
+                    style: TextStyle(color: Colors.white60),
+                  ),
+                ),
+              ...valid.map((item) {
+                final latitude = (item['latitude'] as num).toDouble();
+                final longitude = (item['longitude'] as num).toDouble();
+                final mapUrl = Uri.parse(
+                  'https://www.google.com/maps/search/?api=1&query=$latitude,$longitude',
+                );
+
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Glass(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.person_pin_circle,
+                          color: cyan,
+                          size: 26,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${item['technician_name'] ?? 'Technician'} • ${item['ticket_no'] ?? ''}',
+                                style: const TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                              Text(
+                                '${item['client_name'] ?? ''} • ${item['status'] ?? ''}',
+                                style: const TextStyle(
+                                  color: Colors.white60,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              Text(
+                                item['reason']?.toString() ?? '',
+                                style: const TextStyle(
+                                  color: Colors.white54,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Open location in Google Maps',
+                          onPressed: () => launchUrl(mapUrl),
+                          icon: const Icon(Icons.directions, color: blue),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
 
 class CompanySettingsPage extends StatefulWidget {const CompanySettingsPage({super.key,required this.api});final OwnerApi api;@override State<CompanySettingsPage> createState()=>_CompanySettingsPageState();}
 class _CompanySettingsPageState extends State<CompanySettingsPage>{final keys=['company_name','tagline','address','phone','email','website','gstin','footer_note'];late final c={for(final k in keys)k:TextEditingController()};bool loading=true;@override void initState(){super.initState();_load();}@override void dispose(){for(final x in c.values)x.dispose();super.dispose();}Future<void> _load()async{try{final data=await widget.api.company();for(final k in keys)c[k]!.text=data[k]?.toString()??'';}catch(e){_toast(e.toString());}if(mounted)setState(()=>loading=false);}Future<void> _save()async{try{await widget.api.saveCompany({for(final k in keys)k:c[k]!.text.trim()});if(mounted)Navigator.pop(context,true);}catch(e){_toast(e.toString());}}void _toast(String s)=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));@override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Company Profile')),body:loading?const Center(child:CircularProgressIndicator()):ListView(padding:const EdgeInsets.all(16),children:[Glass(child:Column(children:[for(final k in keys)Padding(padding:const EdgeInsets.only(bottom:12),child:TextField(controller:c[k],maxLines:k=='address'||k=='footer_note'?3:1,decoration:InputDecoration(labelText:k.replaceAll('_',' ').toUpperCase()))),FilledButton.icon(onPressed:_save,icon:const Icon(Icons.save),label:const Text('Save Company Details'),style:FilledButton.styleFrom(backgroundColor:blue,minimumSize:const Size.fromHeight(50)))]))]));}
