@@ -1,0 +1,16 @@
+RR DIGITALFORGE OWNER APK - PYTHONANYWHERE
+
+CRM HTTPS URL (prefilled in first run):
+https://rrdigitalforge.pythonanywhere.com
+
+Sign in with the same CRM administrator username and password. The account role must be admin or owner.
+
+Test in this order:
+1. Overview dashboard
+2. Service Tickets (read/create/edit/delete)
+3. Leads & Payments (read/create/edit/delete)
+4. Live Technicians (keep Technician APK GPS sharing enabled)
+5. Company Profile (company name should be RR DigitalForge, no LLP suffix)
+
+The APK communicates only with Flask APIs. It does not connect directly to SQLite.
+If login fails, note the exact HTTP status and server message. Do not share your password or bearer token.
